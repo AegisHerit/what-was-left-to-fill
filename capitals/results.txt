@@ -1,0 +1,5 @@
+Method       Initial cases   Revised cases   Revised pairs
+table        432/432         392/432         546/648
+tabsingle    432/432         426/432         633/648
+tabpair      432/432         428/432         638/648
+Paired minus individual, groups with a nonzero difference: {'T108': 5}

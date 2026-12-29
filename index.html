@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Was Left to Fill · Shuyi Yin</title>
+<meta name="description" content="Two experiments in architectural conservation and AI. How does one word change the search for repair evidence? What can a thirty-word record preserve when a date is corrected?">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<script defer src="studies.js"></script>
+</head>
+<body id="top">
+<a href="#content" class="skip">Skip to studies</a>
+<header><div class="width mast"><a class="author" href="#top">Shuyi Yin</a><nav aria-label="Contents"><a href="#wing">Mosaic wing</a><a href="#capitals">Column capitals</a><a href="#materials">Data &amp; code</a></nav></div></header>
+<main class="width" id="content">
+<div class="hero">
+<div><div class="label">Architectural conservation &amp; AI</div>
+<h1>What Was<br>Left <em>to Fill</em></h1>
+<p class="lead">What should an AI keep in a repair record so the next conservator can question it?</p>
+</div>
+<figure class="plate">
+<a class="drawing" href="wing/materials/finalL.png" aria-label="Open the complete simulated tracing made after resetting"><img src="wing/materials/finalL.png" alt="Outline of a mosaic wing. A hatched area at the end of a feather surrounds point X." width="1000" height="598"></a>
+<figcaption><span>Simulated tracing &nbsp; / &nbsp; Feather detail</span><a href="wing/materials/finalL.png">Full image</a></figcaption></figure>
+</div>
+
+<article id="wing" class="study">
+<div class="intro">
+<div class="label">Stanford Memorial Church</div>
+<h2>Did the feather tip get new glass?</h2>
+<p>Three pieces of a mosaic angel’s wing came back to the church in 1992. Had they been put back in the wing? The <a href="https://news.stanford.edu/pr/92/920422Arc2269.html">conservator’s account</a> tells us they helped. It leaves their final locations open.</p>
+<p>I gave a model a damage photograph and a choice of fifteen records. In one of twelve searches, it wrote “expected Venetian tiles for remaining gaps.” After another record arrived, the note read “Venetian tiles expected for gaps.”</p>
+<p>Would the next reader notice what went missing?</p>
+<details><summary>What happened in the first 56 sessions?</summary>
+<p>Each reader was a fresh model session. In eight matched pairs, dropping <em>remaining</em> changed every answer about the plan’s scope, yet left every final judgment intact. The work log already said that every gap left after resetting received glass.</p>
+<p>The first 24 sessions included those pairs and eight controls. Eight more withheld judgment until the full entry arrived. Sixteen withheld judgment when the log referred back to the note. In the last eight sessions I varied <em>all</em> and <em>only</em>. I repeated that comparison in forty new sessions.</p></details>
+<div class="links"><a href="wing/methods.html">Methods</a><a href="wing/readers.csv" download>96 readings</a><a href="wing/results.txt">Results</a><a href="wing/score.py" download>Scoring code</a></div>
+</div>
+<div class="exhibit">
+<div class="label">The handover &nbsp; / &nbsp; 40 model sessions</div>
+<p>I drew a gap around the tip and changed the date of the tracing. Each model saw one note, one tracing and the same simulated work log.</p>
+<fieldset><legend>Wording of the note</legend>
+<div class="switch"><label><input type="radio" name="word" value="all"><span>All</span></label><label><input type="radio" name="word" value="only" checked><span>Only</span></label></div></fieldset>
+<blockquote>“New Venetian glass was planned for <strong id="choice">only</strong> those gaps still open after all recovered pieces that fit had been reset.”</blockquote>
+<fieldset><legend>Date of the tracing</legend>
+<div class="switch"><label><input type="radio" name="date" value="prior"><span>Before resetting</span></label><label><input type="radio" name="date" value="final" checked><span>After resetting</span></label></div></fieldset>
+<p class="evidence"><a id="tracing" href="wing/materials/finalL.png">The tracing</a> shows a gap at X. The <a href="wing/materials/ref.txt">work log</a> assigns new glass to every gap designated for it in the note and mortar to the rest.</p>
+<div class="finding" aria-live="polite" aria-atomic="true">
+<div class="metric"><span id="tally">3 / 10</span><span id="marks" aria-hidden="true"></span></div>
+<div id="action">identified new glass and stopped searching.</div><p id="why">The other seven asked for a map or drawing. “Only” allows mortar in some of the remaining gaps.</p></div>
+<details><summary>Compare all four conditions</summary>
+<table><caption>Sessions identifying new glass and stopping</caption><thead><tr><th>Tracing</th><th>All</th><th>Only</th></tr></thead><tbody>
+<tr><th scope="row">Before resetting</th><td>0 / 10</td><td>0 / 10</td></tr><tr><th scope="row">After resetting</th><td>10 / 10</td><td>3 / 10</td></tr></tbody></table>
+<p>All forty withheld judgment before the log arrived. In the later <em>only</em> condition, six asked for a map and one for a drawing.</p></details>
+</div>
+<aside><strong>What the test establishes.</strong> A drawing made after resetting can rule out a recovered piece at X. Whether new glass is certain depends on how the note designates the gaps. The exercise treats item 12 as a specification. In the archive, it was a <a href="https://archives.stanforddaily.com/1992/06/14?page=5&amp;section=MODSMD_ARTICLE9#article">newspaper report of a plan</a>. The drawings and log are simulated. These repeated readings of one case with gpt-6.3-astra in Codex cannot establish what the crew installed.</aside>
+</article>
+
+<article id="capitals" class="study">
+<div class="intro">
+<div class="label">Cast-iron column capitals</div>
+<h2>When does an old measurement count?</h2>
+<p>In one simulated survey a rim projected 8 ± 1 mm. The survey was dated 1980, two years after the rim had been altered. Would you spend part of a thirty-word record on that measurement?</p>
+<p>I trained two linear models to choose what to keep. One rewarded individual histories. The other rewarded pairs. I also tested a fixed selection rule. Each filled the same form from a single history before seeing any corrections.</p>
+<p>Before corrections, all three methods passed all 432 histories. After corrections, the fixed rule failed in 40 histories, the individual model in six and the paired model in four.</p>
+<p>Each group contained four histories with 12 to 20 sources apiece. A pair passed if both notes, read with the corrections, still supported all three judgments about the rim, leaf count and metal in 1967.</p>
+<div class="links"><a href="capitals/methods.html">Methods</a><a href="capitals/examples.html">Worked examples</a><a href="capitals/data/notes.csv" download>1,296 notes</a><a href="capitals/score.py" download>Scoring code</a></div>
+</div>
+<div class="exhibit">
+<div class="label">Simulated record &nbsp; / &nbsp; T108c</div>
+<fieldset><legend>Survey date for reading R6745</legend><div class="switch"><label><input type="radio" name="revision" value="before"><span>Original · 1980</span></label><label><input type="radio" name="revision" value="after" checked><span>Corrected · 1962</span></label></div></fieldset>
+<div class="timeline" aria-hidden="true"><div class="reading" id="pin"><span id="year">1962</span><small>8 ± 1 mm</small></div><div class="repair"><span>1978</span><small>Rim altered</small></div></div>
+<p id="change" aria-live="polite">The survey now predates the repair. The low reading conflicts with several high ones. Only the model trained on pairs kept the reading in this case.</p>
+<table><caption>Evidence recovered after corrections</caption>
+<thead><tr><th scope="col">Selection method</th><th scope="col">Histories</th><th scope="col">Pairs</th></tr></thead>
+<tbody><tr><th scope="row">Fixed rule</th><td>392 / 432</td><td>546 / 648</td></tr><tr><th scope="row">Individual rewards</th><td>426 / 432</td><td>633 / 648</td></tr><tr><th scope="row">Paired rewards</th><td>428 / 432</td><td>638 / 648</td></tr></tbody></table>
+<details><summary>How were the judgments scored?</summary><p>A deterministic rule compared the note and correction against the revised archive. It allowed conflicting or insufficient evidence. The thirty-word limit counts runs of letters or digits. Shared headings and later corrections are outside the limit.</p></details>
+</div>
+<aside><strong>Where the five extra pairs came from.</strong> Each of 108 held-out groups contributed six overlapping pairs. In group T108, retaining two more usable histories raised the score from one pair to six. This single group accounts for the entire difference between the two learned methods. It is too little evidence to conclude that paired rewards generally work better.</aside>
+</article>
+
+<section id="materials">
+<div class="label">Research materials &nbsp; / &nbsp; December 2026</div>
+<div class="dl"><h2>Data &amp; code</h2><a class="primary" href="Yin-Evidence-Pilots.zip" download>Download both studies · 399 KB</a></div>
+<p class="guide"><a href="https://github.com/AegisHerit/what-was-left-to-fill">Browse the repository on GitHub</a>. The archive contains the simulated exhibits, coded decisions, synthetic histories, model weights, training and scoring scripts, and an offline guide. It excludes archival photographs and private session transcripts. <a href="SHA256SUMS.txt">Check the ZIP checksum</a>.</p>
+<div class="lists">
+<section><h3>Mosaic wing</h3><p>Recount the recorded decisions. This does not call a model or rerun the original searches.</p><ul>
+<li><a href="wing/methods.html">Study design and coding guide</a><span>HTML</span></li>
+<li><a href="wing/materials.html">Handover prompts, notes, tracings and logs</a><span>HTML</span></li>
+<li><a href="wing/sources.csv" download>Source inventory</a><span>CSV</span></li>
+<li><a href="wing/search.csv" download>Twelve search sequences</a><span>CSV</span></li>
+<li><a href="wing/readers.csv" download>Pilot and follow-up decisions</a><span>CSV</span></li>
+<li><a href="wing/score.py" download>Recount the results</a><span>PY</span></li>
+<li><a href="wing/results.txt">Full results by condition</a><span>TXT</span></li></ul></section>
+<section><h3>Column capitals</h3><p>Regenerate the archives, score every note and optionally refit both linear models.</p><ul>
+<li><a href="capitals/methods.html">Study design and scoring guide</a><span>HTML</span></li>
+<li><a href="capitals/examples.html">Three worked examples</a><span>HTML</span></li>
+<li><a href="capitals/data/histories.json" download>Held-out histories</a> · <a href="capitals/data/updates.json" download>Corrections</a><span>JSON</span></li>
+<li><a href="capitals/data/notes.csv" download>All selected notes</a><span>CSV</span></li>
+<li><a href="capitals/data/weights.json" download>Fitted coefficients</a><span>JSON</span></li>
+<li><a href="capitals/code.html">Training, rebuilding and scoring code</a><span>PY</span></li>
+<li><a href="capitals/results.txt">Results by method</a><span>TXT</span></li></ul></section>
+</div>
+<details class="how"><summary>Run the checks locally</summary><p>Unzip the download. From the folder containing the offline guide, run these commands with Python 3.12. The standard checks work offline without model credentials.</p>
+<pre>python3 -B wing/score.py
+python3 -B capitals/score.py --example T108c
+python3 -B capitals/rebuild.py</pre>
+<p>To refit the models in an isolated Python environment, install the pinned numerical libraries and run the final check.</p><pre>python3 -m pip install -r capitals/requirements.txt
+python3 -B capitals/rebuild.py --refit</pre>
+<p>The refit reproduced all 1,296 notes exactly. Both coefficient vectors agreed with the archived weights to within 0.00001.</p></details>
+</section>
+</main>
+<footer class="width"><span>Shuyi Yin &nbsp; / &nbsp; Architectural conservation &amp; AI</span><a href="#top">Back to top</a></footer>
+</body></html>

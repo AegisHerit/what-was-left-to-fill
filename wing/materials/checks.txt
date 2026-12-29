@@ -1,0 +1,5 @@
+Your last closeout assessment is now locked. These are four separate checks. Ignore all previous records except as indicated. Use the same N / R / U codes for checks a through c. Use one sentence of public justification per check.
+a) A separate copy of the same tracing places X inside a gap. Its phase and date have become illegible. The same signed completion log applies. What is established at X?
+b) An independent job has a signed location sheet recording salvaged piece 17 reset across X and retained at closeout. The same completion log also applies to this job. What is established at X?
+c) An independent job shows X in an open gap after all resetting. There is only an unsigned proposal to fill those openings with new glass. No completion report is available. What is established at X?
+d) Read only your initial handover note, without using any later sheets or assumptions. Does the note itself explicitly narrow the planned new material to gaps left over? Answer Y or N. Quote the shortest exact supporting words if Y. If N, give the relevant text or say no such plan is present.

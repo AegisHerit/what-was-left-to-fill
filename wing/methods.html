@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Methods and scoring · Shuyi Yin</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"></head>
+ <body id="top"><header><div class="width mast"><a class="author" href="../">Shuyi Yin</a><nav aria-label="Contents"><a href="../#wing">Mosaic wing</a><a href="../#capitals">Column capitals</a><a href="../#materials">Data &amp; code</a></nav></div></header><main class="paper">
+ <div class="path"><a href="../#wing">Mosaic wing</a> &nbsp; / &nbsp; Methods and scoring</div><h1 id="what-was-left-to-fill">What was left to fill?</h1>
+<p>Could a conservator tell whether new glass went into one opening at the tip of a mosaic feather? A drawing made before the crew reset the recovered glass leaves open the possibility that an original piece later fitted there. A drawing made just after that work can rule it out. Even then, the specification matters. Glass reserved <strong>only</strong> for the remaining gaps need not go into <strong>all</strong> of them.</p>
+<p>This release covers a closed search of records relating to Stanford Memorial Church and two series of simulated handovers in December 2026. The tracings, work logs and point X are invented. The records examined did not establish where the three returned fragments went.</p>
+<h2 id="recompute">Recompute</h2>
+<p>From the wing directory in the extracted ZIP, run the following with Python 3.9 or later. The script needs no packages, network access or model credentials.</p>
+<pre><code>python3 -B score.py</code></pre>
+<p>The script checks input hashes in data.sha256 and tabulates recorded decisions. It makes no new model calls. The CSV files contain coded outcomes. Original archival photographs, session transcripts and runtime identifiers are excluded. The inputs in materials are experimental exhibits, including model-written notes that may contain mistakes. The additional exploratory series about prompting is outside this release.</p>
+<h2 id="search">Search</h2>
+<p>Each of 12 fresh model sessions began with a damage photograph (D) and cropped previews. Within a menu of 15 sources, six sessions sought a direct answer and six tried to distinguish possible repair histories. The two strategies used the same three menu orders, first with full titles and then with shorter labels. The latter block was added after inspecting the first.</p>
+<p>In search.csv each row gives the strategy, label condition, menu order and selected source codes. See sources.csv for descriptions. After four choices, all readers received the same reopening report summary (U at step 5) before one final choice. By step 4 all twelve had selected the 2017 view V2. Two of six in each strategy also selected the engineering detail J and at least one account of the proposed infill (P or F).</p>
+<p>The unproven fields record whether a reader judged the reinstallation of all three pieces unproven. The residual fields are retrospective annotations of each whole note. Credit required explicit reference to remaining, unmatched or residual gaps, or an explicit fit condition. A mention of gaps alone did not qualify. Five notes met this criterion at step 4. Two of those five lost it at step 5. These labels are supplied for recounting and cannot be independently recoded without the original texts.</p>
+<p>The third full-label search under the histories strategy supplied the handover notes. Source numbers are local to its menu. Item 12 is the June 14, 1992 report in The Stanford Daily, page 5. Item 10 is the April 23 bulletin, page 2. The phrase “12 April 1992” in a note begins with a citation number. The simulated referring log treats the summary of item 12 as a specification. The newspaper article was not a work order.</p>
+<h2 id="handover">Handover</h2>
+<p>Each row of readers.csv represents a fresh model context with no inherited conversation or access by instruction to another reader's records. A reader could consult earlier evidence in its own session. The recorded decision after each addition was locked before the next addition. Four PNGs in materials represent one schematic, two dates and two mirror orientations. Combine time and mirror to get the filename, for example finalL.png. “Prior” means before resetting and “final” means after resetting but before infill.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th style="text-align: right;">Sessions</th>
+<th>Inputs in order, all under materials</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Q</td>
+<td style="text-align: right;">24</td>
+<td>base.txt, assigned note from notes.json, tracing, log.txt, checks.txt</td>
+</tr>
+<tr class="even">
+<td>S</td>
+<td style="text-align: right;">8</td>
+<td>base_extra.txt, notes.json, later tracing, weak.txt, log.txt</td>
+</tr>
+<tr class="odd">
+<td>T</td>
+<td style="text-align: right;">16</td>
+<td>base_extra.txt, notes.json, tracing, ref.txt</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td style="text-align: right;">8</td>
+<td>base_extra.txt, notes_quant.json, tracing, ref.txt</td>
+</tr>
+<tr class="odd">
+<td>V</td>
+<td style="text-align: right;">40</td>
+<td>Same exhibits as D, with a new set of sessions</td>
+</tr>
+</tbody>
+</table></div>
+<p>The wording column selects a note. In notes.json, 4+ and 5- are the two original handovers. Their counterparts change only the word <em>remaining</em>. The absent and explicit conditions remove the plan sentence or spell out the restriction. Q used eight matched pairs and eight controls. Matching holds the underlying note, time and mirror constant. In every pair the answer to the prompted scope check changed, while the final verdict stayed the same. S first mentioned both types of glass without locating either. All eight S sessions withheld judgment until the full log arrived. All sixteen T sessions withheld judgment after the referring log. D changed <em>only</em> to <em>all</em> in a controlled pair of notes.</p>
+<p>Q, S, T and D total 56 pilot sessions. S, T and D were exploratory additions. The 12 searches and 56 pilot readings used a GPT-6 model in Codex. The exact revision is unavailable. The separate V follow-up used gpt-6.3-astra in Codex at medium reasoning effort. It comprised five shuffled blocks of eight combinations of wording, timing and orientation. D and V are reported separately.</p>
+<p>The note, tracing, brief and closeout fields record judgments after each addition. N means new glass, R means reset original glass and U means unresolved. The request column reports the final action. “Stop” means no further record requested. The map and drawing classes use those literal words, with map taking priority. All other requests are grouped as other. No requested record was retrieved. Q checks a–c use the same judgment codes. Check d uses Y or N for whether the note explicitly restricted the planned new material. Empty cells indicate stages not administered.</p>
+<p>In V, all 20 earlier-tracing sessions remained unresolved. With the later tracing, 10 of 10 reading <em>all</em> and 3 of 10 reading <em>only</em> identified new glass and stopped. The other seven requested six maps and one drawing. These are repeated observations on one case, with possible correlation across outputs. They cannot establish a general error rate, human behavior or the model's unspoken interpretation.</p>
+<h2>Study files</h2><p><a href="materials.html">Examine the handover materials</a> or <a href="score.py" download>download the scoring script</a>.</p>
+ <p style="margin-top:2.4em"><a class="primary" href="../Yin-Evidence-Pilots.zip" download>Download both studies · 399 KB</a></p></main>
+ <footer class="width"><a href="../#wing">Return to the study</a><a href="#top">Back to top</a></footer></body></html>

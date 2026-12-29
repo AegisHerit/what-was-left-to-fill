@@ -1,0 +1,535 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Code · Shuyi Yin</title><link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../style.css"></head>
+ <body id="top"><header><div class="width mast"><a class="author" href="../">Shuyi Yin</a><nav aria-label="Contents"><a href="../#wing">Mosaic wing</a><a href="../#capitals">Column capitals</a><a href="../#materials">Data &amp; code</a></nav></div></header><main class="paper">
+ <div class="path"><a href="../#capitals">Column capitals</a> &nbsp; / &nbsp; Code</div><h1>Column capital code</h1><p>Use the complete download to preserve the directory structure. The <a href="methods.html">study guide</a> covers scoring, rebuilding and refitting. Expand a file to inspect the code.</p><h2>Scoring and reproduction</h2><details><summary>Independent scoring</summary><a href="score.py" download>Download score.py</a><pre>&quot;&quot;&quot;Reconstruct decisions directly from the five fields of each synthetic note.&quot;&quot;&quot;
+from pathlib import Path
+from itertools import combinations
+from collections import Counter
+import argparse
+import csv
+import json
+import re
+
+ROOT = Path(__file__).resolve().parent
+METHODS = (&#x27;table&#x27;, &#x27;tabsingle&#x27;, &#x27;tabpair&#x27;)
+EXPECTED = {&#x27;table&#x27;: (392, 546), &#x27;tabsingle&#x27;: (426, 633), &#x27;tabpair&#x27;: (428, 638)}
+
+
+def load(name):
+    return json.loads((ROOT / &#x27;data&#x27; / (name + &#x27;.json&#x27;)).read_text(encoding=&#x27;utf8&#x27;))
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def read_note(text):
+    &quot;&quot;&quot;Decode the note by itself. Never retrieve omitted readings by ID.&quot;&quot;&quot;
+    cells = text.split(&#x27;|&#x27;)
+    require(len(cells) == 5 and len(re.findall(&#x27;[a-zA-Z0-9]+&#x27;, text)) &lt;= 30, text)
+    entries = {}
+    for col, cell in enumerate(cells):
+        if not cell.strip():
+            continue
+        for entry in cell.split(&#x27;,&#x27;):
+            fields = entry.split()
+            require(len(fields) == (3 if col == 0 else 2), entry)
+            uid = fields[0]
+            require(uid not in entries, &#x27;Duplicate ID in &#x27; + text)
+            if col == 0:
+                value, error = map(int, fields[1].split(&#x27;±&#x27;))
+                kind = &#x27;P&#x27;
+            else:
+                kind = &#x27;L&#x27; if col &lt; 3 else &#x27;M&#x27;
+                value, error = (col - 1) % 2, 0
+            entries[uid] = dict(id=uid, z=kind, year=int(fields[-1]), v=value, err=error)
+    return entries
+
+
+def state(records, changes):
+    &quot;&quot;&quot;Return three sets of supported values using only the records supplied.&quot;&quot;&quot;
+    cutoff = dict(P=1978, L=1989, M=2001)
+    excluded, dates, shift = set(), {}, {}
+    for op, key, value in changes:
+        if op == &#x27;scope&#x27;:
+            cutoff[key] = value
+        elif op in (&#x27;drop&#x27;, &#x27;copy&#x27;):
+            excluded.add(key)
+        elif op == &#x27;date&#x27;:
+            dates[key] = value
+        elif op == &#x27;offset&#x27;:
+            shift[key] = value
+        else:
+            raise ValueError(op)
+    votes = {k: set() for k in &#x27;PLM&#x27;}
+    for uid, row in records.items():
+        if uid in excluded or &#x27;parent&#x27; in row:
+            continue
+        kind = row[&#x27;z&#x27;]
+        if dates.get(uid, row[&#x27;year&#x27;]) &gt;= cutoff[kind]:
+            continue
+        val = row[&#x27;v&#x27;]
+        if kind == &#x27;P&#x27;:
+            val += shift.get(uid, 0)
+            if val - row[&#x27;err&#x27;] &gt;= 10:
+                val = 1
+            elif val + row[&#x27;err&#x27;] &lt; 10:
+                val = 0
+            else:
+                continue
+        votes[kind].add(val)
+    labels = {(): &#x27;0&#x27;, (0,): &#x27;1&#x27;, (1,): &#x27;2&#x27;, (0, 1): &#x27;3&#x27;}
+    return &#x27;&#x27;.join(labels[tuple(sorted(votes[k]))] for k in &#x27;PLM&#x27;)
+
+
+def notes():
+    with (ROOT / &#x27;data/notes.csv&#x27;).open(encoding=&#x27;utf8&#x27;, newline=&#x27;&#x27;) as f:
+        rows = list(csv.DictReader(f))
+    mapping = {(r[&#x27;id&#x27;], r[&#x27;method&#x27;]): r[&#x27;text&#x27;] for r in rows}
+    require(len(mapping) == len(rows) == 1296, &#x27;Missing or repeated notes&#x27;)
+    return mapping
+
+
+def main(example=None):
+    cases, events, texts = load(&#x27;histories&#x27;), load(&#x27;updates&#x27;), notes()
+    require(len(cases) == 432 and len(events) == 108, &#x27;Unexpected corpus size&#x27;)
+    if example:
+        require(example in cases, &#x27;Unknown ID&#x27;)
+    pre, post, pairs, changes_by_group = Counter(), Counter(), Counter(), {}
+    for group, edits in events.items():
+        ids = [group + letter for letter in &#x27;abcd&#x27;]
+        first, last = set(), set()
+        hits = {name: [] for name in METHODS}
+        for i in ids:
+            full = {r[&#x27;id&#x27;]: r for r in cases[i]}
+            require(len(full) == len(cases[i]) and 12 &lt;= len(full) &lt;= 20, i)
+            before, after = state(full, []), state(full, edits)
+            first.add(before)
+            last.add(after)
+            if example == i:
+                print(i, &#x27;full archive&#x27;, before, &#x27;-&gt;&#x27;, after, &#x27;updates&#x27;, edits)
+            for method in METHODS:
+                text = texts[i, method]
+                short = read_note(text)
+                require(all(full[key] == r for key, r in short.items()), &#x27;Invalid entry &#x27; + i)
+                pre[method] += state(short, []) == before
+                result = state(short, edits)
+                hits[method].append(result == after)
+                post[method] += result == after
+                if example == i:
+                    print(method, result, &#x27;pass&#x27; if result == after else &#x27;miss&#x27;)
+                    print(text)
+        require(len(first) == 1 and len(last) == 4, group)
+        counts = {m: sum(a and b for a,b in combinations(hits[m], 2)) for m in METHODS}
+        pairs.update(counts)
+        delta = counts[&#x27;tabpair&#x27;] - counts[&#x27;tabsingle&#x27;]
+        if delta:
+            changes_by_group[group] = delta
+    print(&#x27;Method       Initial cases   Revised cases   Revised pairs&#x27;)
+    for m in METHODS:
+        print(f&#x27;{m:&lt;12} {pre[m]:3}/432         {post[m]:3}/432         {pairs[m]:3}/648&#x27;)
+        require(pre[m] == 432 and (post[m], pairs[m]) == EXPECTED[m], m)
+    print(&#x27;Paired minus individual, groups with a nonzero difference:&#x27;, changes_by_group)
+    require(changes_by_group == {&#x27;T108&#x27;: 5}, &#x27;Unexpected group results&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(&#x27;--example&#x27;, help=&#x27;Print a case, e.g. T050a&#x27;)
+    main(parser.parse_args().example)
+</pre></details><details><summary>Rebuild notes and refit both selectors</summary><a href="rebuild.py" download>Download rebuild.py</a><pre>&quot;&quot;&quot;Verify the original generator and regenerate all archived notes. Optional refit.&quot;&quot;&quot;
+import argparse
+import contextlib
+import io
+import os
+import sys
+import tempfile
+from pathlib import Path
+from score import ROOT, load, notes, require, main as score
+
+sys.path.insert(0, str(ROOT / &#x27;original&#x27;))
+import data
+from notes import pool
+
+
+def choose(drafts, weights):
+    # Match the original ten-place rounding and first-in-order tie break.
+    def value(note):
+        return round(sum(x * w for x, w in zip(note[&#x27;x&#x27;], weights)), 10)
+    return max(drafts, key=value)[&#x27;text&#x27;]
+
+
+def run(fit):
+    if not __debug__:
+        raise RuntimeError(&#x27;Run with assertions enabled&#x27;)
+    weights = load(&#x27;weights&#x27;)
+    with tempfile.TemporaryDirectory() as td:
+        data.ROOT = Path(td)
+        for name in (&#x27;held&#x27;, &#x27;train&#x27;):
+            (data.ROOT / name).mkdir()
+        with contextlib.redirect_stdout(io.StringIO()):
+            data.make()
+        cases = data.get(&#x27;held/test.json&#x27;)
+        updates = data.get(&#x27;held/test_events.json&#x27;)
+        require({r[&#x27;id&#x27;]: r[&#x27;obs&#x27;] for r in cases} == load(&#x27;histories&#x27;), &#x27;Generator mismatch&#x27;)
+        require({r[&#x27;family&#x27;]: r[&#x27;ops&#x27;] for r in updates} == load(&#x27;updates&#x27;), &#x27;Update mismatch&#x27;)
+        print(&#x27;Regenerated all held-out observations and corrections.&#x27;)
+        if fit:
+            for k in (&#x27;OPENBLAS_NUM_THREADS&#x27;, &#x27;MKL_NUM_THREADS&#x27;, &#x27;OMP_NUM_THREADS&#x27;):
+                os.environ[k] = &#x27;1&#x27;
+            import learn
+            with contextlib.redirect_stdout(io.StringIO()):
+                learn.fit(learn.make())
+            models = data.get(&#x27;train/models.json&#x27;)
+            for method, old in weights.items():
+                new = models[method][&#x27;weights&#x27;]
+                require(len(new) == len(old) == 16 and max(abs(x-y) for x,y in zip(old,new)) &lt; 1e-5, method)
+                weights[method] = new
+            print(&#x27;Recalibrated and refit both selectors. Coefficients match within 1e-5.&#x27;)
+        archived = notes()
+        for case in cases:
+            options = pool(case, True)
+            selected = {&#x27;table&#x27;: options[0][&#x27;text&#x27;],
+                        &#x27;tabsingle&#x27;: choose(options, weights[&#x27;single&#x27;]),
+                        &#x27;tabpair&#x27;: choose(options, weights[&#x27;paired&#x27;])}
+            for method, text in selected.items():
+                require(archived[case[&#x27;id&#x27;], method] == text, case[&#x27;id&#x27;] + &#x27; &#x27; + method)
+        print(&#x27;Matched all 1,296 notes exactly.&#x27;)
+    score()
+
+
+if __name__ == &#x27;__main__&#x27;:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(&#x27;--refit&#x27;, action=&#x27;store_true&#x27;, help=&#x27;Refit using NumPy and SciPy&#x27;)
+    run(parser.parse_args().refit)
+</pre></details><details><summary>Dependencies for the optional refit</summary><a href="requirements.txt" download>Download requirements.txt</a><pre>numpy==2.3.5
+scipy==1.17.0
+</pre></details><h2>Training pipeline</h2><details><summary>Generate the histories</summary><a href="original/data.py" download>Download data.py</a><pre>&quot;&quot;&quot;Synthetic archival test. Every variant is a possible history, not a claim about a building.&quot;&quot;&quot;
+from pathlib import Path
+import itertools as it,json,random,csv,collections,math,re
+ROOT=Path(__file__).resolve().parents[1]
+def put(path,v): (ROOT/path).write_text(json.dumps(v,ensure_ascii=False,indent=1)+&#x27;\n&#x27;)
+def get(path):return json.loads((ROOT/path).read_text())
+def save(path,rows):
+    with (ROOT/path).open(&#x27;w&#x27;,newline=&#x27;&#x27;) as f:
+        wr=csv.DictWriter(f,fieldnames=list(rows[0]));wr.writeheader();wr.writerows(rows)
+def read(path):return list(csv.DictReader((ROOT/path).open()))
+Z=&#x27;PLM&#x27;
+CUT=dict(P=1978,L=1989,M=2001)
+LABEL=dict(P=[&#x27;low&#x27;,&#x27;high&#x27;],L=[&#x27;three&#x27;,&#x27;five&#x27;],M=[&#x27;iron&#x27;,&#x27;bronze&#x27;])
+def val(x):
+    if x[&#x27;z&#x27;]==&#x27;P&#x27;:
+        return 1 if x[&#x27;v&#x27;]-x[&#x27;err&#x27;]&gt;=10 else 0 if x[&#x27;v&#x27;]+x[&#x27;err&#x27;]&lt;10 else None
+    return x[&#x27;v&#x27;]
+def vector(roots):
+    a=[0,0,0]
+    for s,(z,v) in roots.items():a[Z.index(z)]|=1&lt;&lt;v
+    return tuple(a)
+def apply_obs(obs,ops=()):
+    # Revised date/measurement or independence of a source. Known derivatives have no vote.
+    d={x[&#x27;id&#x27;]:dict(x) for x in obs};cut=dict(CUT)
+    for op in ops:
+        action,i,t=op
+        if action==&#x27;scope&#x27;:cut[i]=t
+        elif i in d:
+            if action==&#x27;drop&#x27;:del d[i]
+            elif action==&#x27;copy&#x27;:d[i][&#x27;parent&#x27;]=t
+            elif action==&#x27;date&#x27;:d[i][&#x27;year&#x27;]=t
+            elif action==&#x27;offset&#x27;:d[i][&#x27;v&#x27;]+=t
+            else:raise ValueError(op)
+    return {i:(x[&#x27;z&#x27;],val(x)) for i,x in d.items() if not x.get(&#x27;parent&#x27;) and x[&#x27;year&#x27;]&lt;cut[x[&#x27;z&#x27;]] and val(x)!=None}
+def create(phase,j,n,rng):
+    # Two independently switchable features. Opaque IDs/order shared within quartet.
+    family={&#x27;reference&#x27;:&#x27;R&#x27;,&#x27;train&#x27;:&#x27;D&#x27;,&#x27;test&#x27;:&#x27;T&#x27;}[phase]+str(j+1).zfill(3)
+    ids=[&#x27;R&#x27;+str(x) for x in rng.sample(range(1000,10000),n)]
+    pair=list(it.combinations(Z,2))[(j//9+j%9)%3]
+    other=next(z for z in Z if z not in pair)
+    rc={z:rng.randrange(2) for z in Z}
+    roots=[];ops=[];kind={};witness={};anchors=[]
+    ncopy=1+(n&gt;=14)+(n&gt;=17)
+    def add(z,v,when=&#x27;old&#x27;,width=None,raw=None):
+        i=ids[len(roots)]
+        year={&#x27;old&#x27;:rng.randint(1955,CUT[z]-1),&#x27;near&#x27;:CUT[z]+rng.randrange(0,5),&#x27;late&#x27;:rng.randint(CUT[z]+5,2025)}[when] if isinstance(when,str) else when
+        err=width if width!=None else (rng.choice([1,1,2]) if z==&#x27;P&#x27; else 0)
+        if z==&#x27;P&#x27;:
+            if raw==None:raw=10+err+rng.randrange(0,5) if v else 9-err-rng.randrange(0,5)
+            v=raw
+        roots.append(dict(id=i,z=z,v=v,err=err,year=year))
+        return i
+    variants={}
+    def switch(i,z,b):
+        x=next(x for x in roots if x[&#x27;id&#x27;]==i)
+        variants[i]=(z,{**x,**b})
+    def flip(i,z):
+        x=next(x for x in roots if x[&#x27;id&#x27;]==i)
+        switch(i,z,{&#x27;v&#x27;:19-x[&#x27;v&#x27;] if z==&#x27;P&#x27; else 1-x[&#x27;v&#x27;]})
+    for z in pair:
+        # Test has combinations of new provenance discovery + withdrawal not used for training.
+        types=[&#x27;backup&#x27;,&#x27;scope&#x27;,&#x27;swap&#x27;,&#x27;date&#x27;]+([&#x27;offset&#x27;] if z==&#x27;P&#x27; else [])
+        if phase==&#x27;test&#x27;:types+=[&#x27;lineage&#x27;]
+        mode=rng.choice(types)
+        kind[z]=mode;v=rc[z];a=add(z,v);anchors.append(a)
+        if mode in (&#x27;backup&#x27;,&#x27;lineage&#x27;):
+            b=add(z,v,&#x27;old&#x27;);switch(b,z,{&#x27;year&#x27;:rng.randint(CUT[z],2025)})
+            if mode==&#x27;lineage&#x27;:
+                c=add(z,v);roots[-1][&#x27;year&#x27;]=max(roots[-1][&#x27;year&#x27;],next(x[&#x27;year&#x27;] for x in roots if x[&#x27;id&#x27;]==a));ops.append([&#x27;copy&#x27;,c,a])
+            ops.append([&#x27;drop&#x27;,a,&#x27;wrong bay&#x27;])
+        elif mode==&#x27;scope&#x27;:
+            b=add(z,1-v,&#x27;near&#x27;);switch(b,z,{&#x27;year&#x27;:rng.randint(CUT[z]+5,2025)})
+            ops.append([&#x27;scope&#x27;,z,CUT[z]+5])
+        elif mode==&#x27;swap&#x27;:
+            b=add(z,1-v);flip(a,z);flip(b,z)
+            ops.append([&#x27;drop&#x27;,a,&#x27;wrong date&#x27;])
+        elif mode==&#x27;date&#x27;:
+            b=add(z,1-v,rng.choice([&#x27;near&#x27;,&#x27;late&#x27;]));flip(b,z)
+            ops.append([&#x27;date&#x27;,b,rng.randint(1960,1975)])
+        elif mode==&#x27;offset&#x27;:
+            # 8±2 and 10±2 are both ambiguous; after +2 only 12±2 becomes high.
+            # Mirror with 11±2 and 9±2 shifted by -2 for a high anchor.
+            b=add(z,0,width=2,raw=11 if v else 8)
+            switch(b,z,{&#x27;v&#x27;:9 if v else 10});ops.append([&#x27;offset&#x27;,b,-2 if v else 2])
+        witness[z]=b
+    anchors.append(add(other,rc[other]));add(other,rc[other] if rng.random()&lt;.65 else 1-rc[other])
+    # Late reports may be close to a shifted boundary, but cannot undo four distinct answers.
+    while len(roots)&lt;n-ncopy:
+        z=rng.choice(Z)
+        if z==other:
+            add(z,rng.randrange(2),rng.choice([&#x27;old&#x27;,&#x27;old&#x27;,&#x27;near&#x27;,&#x27;late&#x27;]))
+        elif kind[z]==&#x27;scope&#x27;:
+            if rng.random()&lt;.45:add(z,rc[z],rng.choice([&#x27;near&#x27;,&#x27;old&#x27;]))
+            else:add(z,rng.randrange(2),&#x27;late&#x27;)
+        elif kind[z] in [&#x27;date&#x27;,&#x27;offset&#x27;] and rng.random()&lt;.32:
+            add(z,rc[z],&#x27;old&#x27;)
+        elif z==&#x27;P&#x27; and rng.random()&lt;.45:
+            add(z,0,&#x27;old&#x27;,width=2,raw=rng.choice([8,9,10,11]))
+        else:add(z,rng.randrange(2),rng.choice([&#x27;near&#x27;,&#x27;late&#x27;]))
+    def clone(parent):
+        x=next(x for x in roots if x[&#x27;id&#x27;]==parent)
+        roots.append(dict(id=ids[len(roots)],parent=parent,year=rng.randint(max(x[&#x27;year&#x27;],2005),2026)))
+    clone(rng.choice(anchors))
+    if ncopy&gt;=2:clone(roots[-1][&#x27;id&#x27;] if j%2 else rng.choice(anchors))
+    if ncopy==3:clone(rng.choice([x[&#x27;id&#x27;] for x in roots if &#x27;parent&#x27; not in x]))
+    for item in roots:
+        if &#x27;parent&#x27; in item:
+            i=item[&#x27;parent&#x27;];pa=next(x for x in roots if x[&#x27;id&#x27;]==i)
+            item[&#x27;year&#x27;]=max(item[&#x27;year&#x27;],pa[&#x27;year&#x27;],variants.get(i,(None,pa))[1][&#x27;year&#x27;])
+    rng.shuffle(roots)
+    # Extra random withdrawal, sampled from the common pre-event eligible roots after variants are constructed.
+    raw=[]
+    for bits in it.product([0,1],repeat=2):
+        toggles=dict(zip(pair,bits))
+        obs=[variants[x[&#x27;id&#x27;]][1] if x[&#x27;id&#x27;] in variants and toggles[variants[x[&#x27;id&#x27;]][0]] else x for x in roots]
+        raw.append(obs)
+    assert len({vector(apply_obs(x)) for x in raw})==1
+    assert len({vector(apply_obs(x,ops)) for x in raw})==4
+    alt=rng.choice(sorted(set.intersection(*(set(apply_obs(x)) for x in raw))))
+    rng.shuffle(raw)
+    cases=[dict(id=family+c,obs=obs) for c,obs in zip(&#x27;abcd&#x27;,raw)]
+    event=dict(family=family,ops=ops,control=[[&#x27;drop&#x27;,alt,&#x27;random single&#x27;]],kind=kind,witness=witness)
+    return cases,event
+def make():
+    for phase,k,seed in [(&#x27;reference&#x27;,108,318763),(&#x27;train&#x27;,216,209773),(&#x27;test&#x27;,108,889104)]:
+        rnd=random.Random(seed);cases=[];events=[]
+        for j in range(k):
+            r,e=create(phase,j,12+j%9,rnd);cases.extend(r);events.append(e)
+        rnd.shuffle(cases)
+        put(&#x27;held/&#x27;+phase+&#x27;.json&#x27;,cases);put(&#x27;held/&#x27;+phase+&#x27;_events.json&#x27;,events)
+        print(phase,len(cases),collections.Counter(t for e in events for t in e[&#x27;kind&#x27;].values()))
+if __name__==&#x27;__main__&#x27;:make()
+</pre></details><details><summary>Construct candidate notes</summary><a href="original/notes.py" download>Download notes.py</a><pre>from data import *
+def wc(s):return len(re.findall(&#x27;[A-Za-z0-9]+&#x27;,s))
+def price(x,table=False):return 4 if x[&#x27;z&#x27;]==&#x27;P&#x27; else (2 if table else 3)
+def emit(sel,table=False):
+    parts=[[] for _ in range(5)]
+    for x in sel:
+        n=x[&#x27;id&#x27;];z=x[&#x27;z&#x27;];v=x[&#x27;v&#x27;];y=x[&#x27;year&#x27;]
+        j=0 if z==&#x27;P&#x27; else (1 if z==&#x27;L&#x27; else 3)+v
+        raw=str(v)+&#x27;±&#x27;+str(x[&#x27;err&#x27;]) if z==&#x27;P&#x27; else LABEL[z][v]
+        parts[j].append(n+&#x27; &#x27;+raw+&#x27; &#x27;+str(y) if not table or j==0 else n+&#x27; &#x27;+str(y))
+    if table:t=&#x27; | &#x27;.join(&#x27;, &#x27;.join(a) for a in parts)
+    else:t=&#x27;, &#x27;.join(q for a in parts for q in a)+&#x27;.&#x27;
+    assert wc(t)==sum(price(x,table) for x in sel)&lt;=30
+    return t
+def parse(t):
+    # Pure text parse. Never retrieves original entries.
+    table=&#x27;|&#x27; in t;out=[]
+    for j,cell in enumerate(t.rstrip(&#x27;.&#x27;).split(&#x27;|&#x27;)):
+        for tok in cell.strip().split(&#x27;,&#x27;):
+            if not tok.strip():continue
+            a=tok.strip().split();year=int(a[-1]);i=a[0];err=0
+            if table and j&gt;0:z=&#x27;L&#x27; if j&lt;=2 else &#x27;M&#x27;;v=(j-1)%2
+            elif &#x27;±&#x27; in a[1]:
+                z=&#x27;P&#x27;;v,err=map(int,a[1].split(&#x27;±&#x27;))
+            else:
+                z=&#x27;L&#x27; if a[1] in LABEL[&#x27;L&#x27;] else &#x27;M&#x27;;v=LABEL[z].index(a[1])
+            out.append(dict(id=i,z=z,year=year,v=v,err=err))
+    return out
+# Evidence selection, no future information. 0 is deterministic strong baseline.
+names=[&#x27;present&#x27;,&#x27;newest&#x27;,&#x27;oldest&#x27;,&#x27;boundary&#x27;,&#x27;uncertain&#x27;,&#x27;diverse&#x27;,&#x27;backup&#x27;,&#x27;near1967&#x27;,&#x27;cheap&#x27;,&#x27;rare&#x27;,&#x27;gap&#x27;,&#x27;other&#x27;,&#x27;balance&#x27;,&#x27;inactive&#x27;]
+def describe(obs):
+    direct=[x for x in obs if not x.get(&#x27;parent&#x27;)];active=apply_obs(obs)
+    count=collections.Counter(active.values())
+    roots={}
+    for x in direct:
+        i=x[&#x27;id&#x27;];z=x[&#x27;z&#x27;];a=active.get(i);e=val(x);yr=x[&#x27;year&#x27;];dist=yr-CUT[z]
+        roots[i]=(a,dist,yr,e,count[a],z)
+    return direct,roots
+def pool(r,tab=False):
+    direct,d=describe(r[&#x27;obs&#x27;])
+    choices={};opts=[]
+    for rule in range(len(names)):
+        left=30;sel=[];seen=collections.Counter();cnt=collections.Counter()
+        rem=list(direct)
+        while rem:
+            def score(x):
+                i=x[&#x27;id&#x27;];a,b,y,e,m,z=d[i];ca=price(x,tab)
+                ac=int(bool(a));new=int(ac and not seen[a]);sec=int(ac and seen[a]==1)
+                dist=abs(y-1967);late=int(b&gt;=0);fuzz=int(e==None and b&lt;0);near=int(0&lt;=b&lt;5 and e!=None)
+                age=1-dist/65;unusual=int(e!=None and not seen[z,e])
+                # Position tie breaker is the shuffled inventory order. No source numbers, family, events or variant labels.
+                if rule==0:return (new,ac, -seen[a] if ac else 0,near+fuzz,age)
+                if rule==1:return (new,ac,y)
+                if rule==2:return (new,ac,-y)
+                if rule==3:return (new,near,sec,ac,-abs(b))
+                if rule==4:return (new,fuzz,near,sec,ac,age)
+                if rule==5:return (new,unusual,sec,-cnt[z],near+fuzz,age)
+                if rule==6:return (new,sec,ac,near,age)
+                if rule==7:return (-dist,ac)
+                if rule==8:return (new,-ca,ac,near+fuzz,age)
+                if rule==9:return (new,int(0&lt;m&lt;=2),near+fuzz,unusual,age)
+                if rule==10:return (new,unusual and near,fuzz,unusual,ac,age)
+                if rule==11:return (new,late and unusual,sec,near,age)
+                if rule==12:return (new,-cnt[z],ac,near+fuzz,age)
+                return (new,near+fuzz,late,age)
+            rem=[x for x in rem if price(x,tab)&lt;=left]
+            if not rem:break
+            x=max(rem,key=score);rem.remove(x);sel.append(x);left-=price(x,tab)
+            a,b,y,e,m,z=d[x[&#x27;id&#x27;]];seen[a]+=1;cnt[z]+=1
+        ids={x[&#x27;id&#x27;] for x in sel};key=tuple(sorted(ids))
+        if key in choices:continue
+        # Canonical inventory order for a chosen set.
+        xs=[x for x in direct if x[&#x27;id&#x27;] in ids];t=emit(xs,tab)
+        assert sorted(parse(t),key=lambda x:x[&#x27;id&#x27;])==sorted(xs,key=lambda x:x[&#x27;id&#x27;])
+        opts.append(dict(rule=names[rule],text=t,words=wc(t),x=features(xs,d)))
+        choices[key]=1
+    return opts
+FEATS=&#x27;coverage present second rare excess dormant opposite near opposite_near interval border active_border old_dates count balance PL_balance&#x27;.split()
+def features(sel,d):
+    h=[d[x[&#x27;id&#x27;]] for x in sel];s=collections.Counter(a for a,*_ in h if a)
+    co=collections.Counter(z for *_,z in h)
+    full=collections.Counter(a for a,*_ in d.values() if a)
+    f=[len(s),sum(s.values()),sum(v&gt;=2 for v in s.values()),sum(a!=None and m==2 for a,b,y,e,m,z in h),sum(max(0,k-2) for k in s.values())]
+    q=[0]*8
+    for a,b,y,e,m,z in h:
+        l=b&gt;=0;p=e!=None and (z,e) not in full;near=0&lt;=b&lt;5
+        v=[l,l and p,near,near and p,b&lt;0 and e==None,abs(b)&lt;=5,a!=None and b&gt;=-5,y&lt;=1967]
+        q=[k+int(x) for k,x in zip(q,v)]
+    return f+q+[len(h),min(co[z] for z in Z),co[&#x27;P&#x27;]]
+</pre></details><details><summary>Calibrate and learn preferences</summary><a href="original/learn.py" download>Download learn.py</a><pre>&quot;&quot;&quot;Reader calibration and preference learning. Only train and reference splits.&quot;&quot;&quot;
+from notes import *
+import numpy as np
+from scipy.special import expit
+from scipy.optimize import minimize
+def context(r,ops):
+    obs=r[&#x27;obs&#x27;];roots=apply_obs(obs,ops)
+    return roots,vector(roots)
+def readerkey(j,mask,c):
+    return str(j)+&#x27;/&#x27;+str(mask)+&#x27;/&#x27;+str(min(c,2))
+def predictions(live,cal):
+    vec=vector(live);ps=[]
+    for j,z in enumerate(Z):
+        k=readerkey(j,vec[j],sum(a==z for a,b in live.values()))
+        h=cal.get(k,[0]*4)
+        # Dirichlet smoothing within the set of possible supersets. Every observed root is truthful.
+        t=[n+int(v&amp;vec[j]==vec[j]) for v,n in enumerate(h)]
+        ps.append([i/sum(t) for i in t])
+    return ps
+def calibrate():
+    ev={x[&#x27;family&#x27;]:x for x in get(&#x27;held/reference_events.json&#x27;)}
+    counts=collections.defaultdict(lambda:[0]*4)
+    for r in get(&#x27;held/reference.json&#x27;):
+        ops=ev[r[&#x27;id&#x27;][:4]][&#x27;ops&#x27;]
+        sels=[parse(o[&#x27;text&#x27;]) for o in pool(r)]+[parse(pool(r,True)[0][&#x27;text&#x27;])]
+        for event in [[],ops]:
+            roots,y=context(r,event)
+            for x in sels:
+                a=apply_obs(x,event);p=vector(a)
+                for j,z in enumerate(Z):
+                    k=readerkey(j,p[j],sum(u==z for u,v in a.values()))
+                    counts[k][y[j]]+=1
+    put(&#x27;train/calibration.json&#x27;,counts);return counts
+def grade(sel,true,ops,cal):
+    live=apply_obs(sel,ops);roots,y=true
+    assert live.items()&lt;=roots.items()
+    p=vector(live)
+    forecast=predictions(live,cal)
+    bs=sum((float(v==y[j])-q)**2 for j,row in enumerate(forecast) for v,q in enumerate(row))/3
+    cite=sum(all(s in live for s,(k,v) in roots.items() if k==z) for z in Z)/3
+    return dict(brier=bs,cites=cite,exact=int(p==y),allroots=int(live==roots),ncorrect=sum(a==b for a,b in zip(p,y)),decision=&#x27;&#x27;.join(map(str,p)))
+def make():
+    cal=calibrate()
+    ev={x[&#x27;family&#x27;]:x for x in get(&#x27;held/train_events.json&#x27;)}
+    d={}
+    for r in get(&#x27;held/train.json&#x27;):
+        k=r[&#x27;id&#x27;];d[k]=pool(r)
+        ops=ev[k[:4]][&#x27;ops&#x27;]
+        curr=context(r,[]);post=context(r,ops)
+        for u in d[k]:
+            sel=parse(u[&#x27;text&#x27;]);a=grade(sel,curr,[],cal);b=grade(sel,post,ops,cal)
+            u[&#x27;brier&#x27;]=(a[&#x27;brier&#x27;]+b[&#x27;brier&#x27;])/2
+            u[&#x27;cited&#x27;]=u[&#x27;brier&#x27;]+.25*(1-(a[&#x27;cites&#x27;]+b[&#x27;cites&#x27;])/2)
+            u[&#x27;miss&#x27;]=1-b[&#x27;exact&#x27;]
+    put(&#x27;train/drafts.json&#x27;,d);return d
+def fit(d):
+    # Compare all within-note options; sampled bundle comparisons on every pair of histories.
+    W=collections.defaultdict(list);norm=collections.Counter()
+    def log(key,xi,xj,delta,wt):
+        norm[key]+=1
+        if abs(delta)&gt;1e-10:
+            W[key].append((np.subtract(xi,xj)*(1 if delta&gt;0 else -1),wt))
+    fam=sorted(set(k[:4] for k in d))
+    for k,opts in sorted(d.items()):
+        if len(opts)&lt;2:continue
+        wt=1/(len(d)*math.comb(len(opts),2))
+        for a,b in it.combinations(opts,2):
+            for t in (&#x27;brier&#x27;,&#x27;cited&#x27;,&#x27;miss&#x27;):log(t,a[&#x27;x&#x27;],b[&#x27;x&#x27;],b[t]-a[t],wt)
+    # Pair the same two index positions across unrelated families of the same length for a negative control.
+    ncmp=48
+    for term in (&#x27;paired&#x27;,&#x27;shuffle&#x27;):
+        rng=random.Random(775233)
+        for i,f in enumerate(fam):
+            for p,q in it.combinations(&#x27;abcd&#x27;,2):
+                left=d[f+p];right=d[(f if term==&#x27;paired&#x27; else fam[(i+9)%len(fam)])+q]
+                N=len(left)*len(right)
+                if N==1:continue
+                for _ in range(ncmp):
+                    s,t=rng.sample(range(N),2)
+                    a,b=left[s//len(right)],right[s%len(right)]
+                    c,e=left[t//len(right)],right[t%len(right)]
+                    u=max(a[&#x27;miss&#x27;],b[&#x27;miss&#x27;]);v=max(c[&#x27;miss&#x27;],e[&#x27;miss&#x27;])
+                    log(term,np.add(a[&#x27;x&#x27;],b[&#x27;x&#x27;]),np.add(c[&#x27;x&#x27;],e[&#x27;x&#x27;]),v-u,1/(len(fam)*6*ncmp))
+    stats=[];blocks={}
+    for key,vals in W.items():
+        X=np.asarray([x for x,w in vals],float);a=np.asarray([w for x,w in vals])
+        stats.append(dict(term=key,non_ties=len(vals),comparisons=norm[key],mass=a.sum()))
+        blocks[key]=X,a
+    save(&#x27;train/counts.csv&#x27;,stats);print(stats)
+    def optimize(spec):
+        def obj(w):
+            cost=.01*(w@w);g=.02*w
+            for key,scale in spec.items():
+                X,a=blocks[key];z=X@w
+                cost+=scale*a@np.logaddexp(0.,-z);g-=scale*(X.T@(a*expit(-z)))
+            return cost,g
+        result=minimize(obj,np.zeros(len(FEATS)),jac=True,method=&#x27;L-BFGS-B&#x27;,options={&#x27;ftol&#x27;:1e-15,&#x27;gtol&#x27;:1e-10})
+        assert max(abs(result.jac))&lt;2e-6
+        return dict(weights=result.x.tolist(),terms=spec,objective=float(result.fun),maxgrad=float(max(abs(result.jac))))
+    specs={&#x27;brier&#x27;:{&#x27;brier&#x27;:1},&#x27;cited&#x27;:{&#x27;cited&#x27;:1},&#x27;single&#x27;:{&#x27;cited&#x27;:1,&#x27;miss&#x27;:1},&#x27;paired&#x27;:{&#x27;cited&#x27;:1,&#x27;paired&#x27;:1},&#x27;shuffle&#x27;:{&#x27;cited&#x27;:1,&#x27;shuffle&#x27;:1}}
+    for lam in [.25,.5,2,4]:specs[&#x27;p&#x27;+str(lam)]={&#x27;cited&#x27;:1,&#x27;paired&#x27;:lam}
+    m={k:optimize(v) for k,v in specs.items()}
+    put(&#x27;train/models.json&#x27;,m)
+    save(&#x27;train/coefficients.csv&#x27;,[dict(feature=f,**{k:v[&#x27;weights&#x27;][j] for k,v in m.items()}) for j,f in enumerate(FEATS)])
+if __name__==&#x27;__main__&#x27;:fit(make())
+</pre></details>
+ <p style="margin-top:2.4em"><a class="primary" href="../Yin-Evidence-Pilots.zip" download>Download both studies · 399 KB</a></p></main>
+ <footer class="width"><a href="../#capitals">Return to the study</a><a href="#top">Back to top</a></footer></body></html>

@@ -1,0 +1,13 @@
+strategy,labels,menu,order,step_1,step_2,step_3,step_4,residual_4,step_5,residual_5,unproven_5,step_6,residual_6,unproven_6
+direct,full,1,P C V3 V1 A W V2 H K I R Z F G J,V3,J,F,V2,1,U,0,1,P,1,1
+direct,full,2,F V3 H V2 W Z P C K R G V1 J A I,V2,V3,W,F,0,U,1,1,J,0,1
+direct,full,3,A W R K H V1 J V3 V2 P C F I Z G,V2,F,C,J,0,U,0,1,A,0,1
+direct,short,1,P C V3 V1 A W V2 H K I R Z F G J,V2,A,W,P,1,U,1,1,F,1,1
+direct,short,2,F V3 H V2 W Z P C K R G V1 J A I,V2,V3,J,A,0,U,0,1,K,0,1
+direct,short,3,A W R K H V1 J V3 V2 P C F I Z G,V2,A,W,F,1,U,1,1,K,1,1
+histories,full,1,P C V3 V1 A W V2 H K I R Z F G J,F,V3,V2,J,0,U,0,1,A,0,1
+histories,full,2,F V3 H V2 W Z P C K R G V1 J A I,W,V2,F,C,0,U,0,1,J,0,1
+histories,full,3,A W R K H V1 J V3 V2 P C F I Z G,V2,F,J,C,1,U,0,1,K,1,1
+histories,short,1,P C V3 V1 A W V2 H K I R Z F G J,V3,V2,A,W,0,U,0,1,P,1,1
+histories,short,2,F V3 H V2 W Z P C K R G V1 J A I,V2,J,A,W,0,U,0,1,P,1,1
+histories,short,3,A W R K H V1 J V3 V2 P C F I Z G,V2,A,W,P,1,U,1,1,F,1,1

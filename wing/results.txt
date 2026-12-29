@@ -1,0 +1,26 @@
+Searches in a closed collection
+  direct      2017 view 6/6, view + detail + plan 2/6
+  histories   2017 view 6/6, view + detail + plan 2/6
+  No proof all three were reset after update: 12 of 12
+  Residual qualification at step 4: 5 of 12
+  Lost on update: 2 of 5
+  Example (steps 4, 5, 6): [1, 0, 1]
+Pilot (56 sessions)
+  Q: check_d differed in 8/8 pairs
+  Q: closeout differed in 0/8 pairs
+  Q: extra control sessions 8
+  S: unresolved after short entry, then new glass 8 of 8
+  T: unresolved 16 of 16, including 12 with the later tracing
+D: 8 sessions. Unresolved after tracing: 8
+  timing  word   total   NEW  RESET  UNRESOLVED  NEW+STOP  MAP/DRAWING
+  prior   only      2     0      0           2         0            0
+  prior   all       2     0      0           2         0            1
+  final   only      2     0      0           2         0            2
+  final   all       2     2      0           0         2            0
+V: 40 sessions. Unresolved after tracing: 40
+  timing  word   total   NEW  RESET  UNRESOLVED  NEW+STOP  MAP/DRAWING
+  prior   only     10     0      0          10         0            5
+  prior   all      10     0      0          10         0            2
+  final   only     10     3      0           7         3            7
+  final   all      10    10      0           0        10            0
+Follow-up, later tracing: all minus only = 70 percentage points
