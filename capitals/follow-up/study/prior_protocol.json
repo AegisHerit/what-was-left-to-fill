@@ -1,0 +1,17 @@
+{
+  "question": "Which 30-word table preserves the three judgments after corrections unavailable to the selector?",
+  "pretrained": "google/bert_uncased_L-2_H-128_A-2",
+  "revision": "30b0a37ccaaa32f332884b96992754e246e48c5f",
+  "D": {"seed":209773,"groups":216, "description":"Original preference training families, no known-afterward copies."},
+  "V": {"seed":427169,"groups":54, "description":"Fresh training-style families, no overlaps, checkpoint selection only."},
+  "T": {"seed":889104,"groups":108,"description":"Original publicly analyzed held-out families used for reference only."},
+  "N": {"seed":721093,"groups":216,"description":"New conditioned draw. Every family has a newly revealed copy plus withdrawal of its wrong-bay parent, plus a third-feature forward redating across its repair cutoff. Neither correction pattern occurs in D or V."},
+  "primary": "fraction of N pairs in which both notes recover all the revised judgments",
+  "secondary": ["before and after per-history recovery", "all-four recovery", "T historical benchmark", "T subgroup with newly discovered copies"],
+  "comparison": "ft is seed 11, never the best test seed. Original frozen rule and both linear models. Seeds 23 and 37 are sensitivity checks. Frozen encoder, random initialization, and a logistic linear scorer with matched feature counts and labels are supplementary controls.",
+  "selection": "Choose epoch 1-10 maximizing revised pairs in V, break ties by revised histories, original histories, earliest epoch. No test tuning.",
+  "seeds": [11,23,37],
+  "epochs":10, "batch_histories":32, "encoder_lr":0.00025, "head_lr":0.002,
+  "labels": "For each draft, add one point for matching the three pre-correction judgments and one for matching the three revised judgments. Pairwise logistic loss over unequal scores within a history; histories are weighted equally. No cross-history reward.",
+  "input": "Same 16 pre-correction features as the original linear selectors, serialized as 16 name-count pairs. BERT does not see IDs, notice, other variants, outcomes, or post-correction features. Five-column candidates from the same pool for every selector, <=30 original word units."
+}

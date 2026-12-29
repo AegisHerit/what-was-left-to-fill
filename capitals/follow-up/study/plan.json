@@ -1,0 +1,59 @@
+{
+  "version": "fresh-crossed-2",
+  "domain": "Same simulated 1967 capital judgments, 12 to 20 sources, five fixed columns with a shared header, maximum 30 alphanumeric words.",
+  "splits": {
+    "R": "original calibration seed 318763, 108 quartets",
+    "D": "original training seed 209773, 216 quartets",
+    "V": "original validation seed 427169, 54 quartets",
+    "T": "public original test, descriptive",
+    "N": "previous stress test, descriptive",
+    "H": "Past stress (overlap check only)",
+    "U": "Past usual mix (overlap check only)",
+    "X": "Fresh primary stress: new lineage loss + later redating, seed 91370241, 216 independent simulation families",
+    "Y": "Fresh secondary original mixture, seed 73518729, 216 independent simulation families"
+  },
+  "seeds": [
+    11,
+    23,
+    37
+  ],
+  "epochs": 3,
+  "groups_per_batch": 27,
+  "torch_threads": 1,
+  "lr_head": 0.01,
+  "lr_bert": 0.00025,
+  "l2_head": 0.01,
+  "clip": 1.0,
+  "architectures": [
+    "lin",
+    "bert"
+  ],
+  "specs": {
+    "base": [
+      "base"
+    ],
+    "brier": [
+      "brier"
+    ],
+    "cited": [
+      "cited"
+    ],
+    "single": [
+      "cited",
+      "miss"
+    ],
+    "paired": [
+      "cited",
+      "paired"
+    ],
+    "bundle": [
+      "cited",
+      "bundle"
+    ]
+  },
+  "terms": "base is the prior BERT preference (+1 for complete current, +1 for complete corrected recovery, uniform per informative history). Others retain original learn.py sign-only preference definitions, tie tolerance, coverage coefficient, comparison sampling, and weights without renormalizing. Features and comparisons from 30-word table candidates for BOTH. Paired cross-history margins use sums of individual scores.",
+  "training": "Both use 16 features, zero initial readout, identical shuffled quartet batches for each seed, no dropout, Adam with matched learning rate and squared penalty on readout. BERT also updates the pretrained encoder at its own smaller rate. Minibatch loss multiplied by total number of batches for an unbiased full-loss estimate. All terms in each sampled group included.",
+  "selection": "Maximize V after-pairs, then after-hits, then before-hits, then earliest epoch among epochs 1..3. Include every seed, never select a seed by test. Entire groups kept together. New X and Y generated only after checkpoints are selected.",
+  "report": "Primary X: mean fraction of pairs that recover all three revised judgments in both histories. Compare Brier+coverage minus Brier, BERT minus linear at Brier+coverage, and their interaction. Repeat on Y. Secondary: paired vs single, paired vs matched bundle mean, and paths to earlier models. Report all seeds. 10000 paired family bootstrap draws, seed 612092, percentile 95% intervals conditional on trained runs. Pointwise only, no equivalence claims. Re-score selected X records after subsets of edits. Report first unanimous BERT win and loss by ID when adding coverage; examples are diagnostic only.",
+  "supplement": "bundle only: use exactly the sampled paired comparison pool and score sums, but prefer the higher mean number of recovered histories instead of requiring both. Scale total mass of strictly preferred pairs to original paired term mass. Ties have zero weight. One supplemental control per architecture and seed, outside the five main objectives."
+}

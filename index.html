@@ -63,7 +63,7 @@
 <p>I trained two linear models to choose what to keep. One rewarded individual histories. The other rewarded pairs. I also tested a fixed selection rule. Each filled the same form from a single history before seeing any corrections.</p>
 <p>Each group contained four histories with 12 to 20 sources apiece. A note passed if it supported the same judgments about the rim, leaf count and metal in 1967 as the full archive. A pair passed if both notes passed after corrections.</p>
 <p>Before corrections, all three methods passed all 432 histories. After corrections, the fixed rule failed in 40 histories, the individual model in six and the paired model in four.</p>
-<div class="links"><a href="capitals/methods.html">Methods</a><a href="capitals/examples.html">Worked examples</a><a href="capitals/data/notes.csv" download>1,296 notes</a><a href="capitals/score.py" download>Scoring code</a></div>
+<div class="links"><a href="capitals/methods.html">Methods</a><a href="capitals/examples.html">Worked examples</a><a href="capitals/data/notes.csv" download>1,296 notes</a><a href="capitals/score.py" download>Scoring code</a><a href="capitals/follow-up/">Follow-up experiment · Linear vs. BERT-Tiny</a></div>
 </div>
 <div class="exhibit">
 <div class="label">Simulated record &nbsp; / &nbsp; T108c</div>
@@ -98,7 +98,7 @@
 <li><a href="capitals/data/notes.csv" download>All selected notes</a><span>CSV</span></li>
 <li><a href="capitals/data/weights.json" download>Fitted coefficients</a><span>JSON</span></li>
 <li><a href="capitals/code.html">Training, rebuilding and scoring code</a><span>PY</span></li>
-<li><a href="capitals/results.txt">Results by method</a><span>TXT</span></li></ul></section>
+<li><a href="capitals/results.txt">Results by method</a><span>TXT</span></li><li><a href="capitals/follow-up/#replicate">Follow-up experiment and replication files</a><span>HTML</span></li></ul></section>
 </div>
 <details class="how"><summary>Run the checks locally</summary><p>Unzip the download. From the folder containing the offline guide, run these commands with Python 3.12. The standard checks work offline without model credentials.</p>
 <pre>python3 -B wing/score.py
