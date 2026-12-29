@@ -61,8 +61,8 @@
 <h2>When does an old measurement count?</h2>
 <p>In one simulated survey a rim projected 8 ± 1 mm. The survey was dated 1980, two years after the rim had been altered. Would you spend part of a thirty-word record on that measurement?</p>
 <p>I trained two linear models to choose what to keep. One rewarded individual histories. The other rewarded pairs. I also tested a fixed selection rule. Each filled the same form from a single history before seeing any corrections.</p>
+<p>Each group contained four histories with 12 to 20 sources apiece. A note passed if it supported the same judgments about the rim, leaf count and metal in 1967 as the full archive. A pair passed if both notes passed after corrections.</p>
 <p>Before corrections, all three methods passed all 432 histories. After corrections, the fixed rule failed in 40 histories, the individual model in six and the paired model in four.</p>
-<p>Each group contained four histories with 12 to 20 sources apiece. A pair passed if both notes, read with the corrections, still supported all three judgments about the rim, leaf count and metal in 1967.</p>
 <div class="links"><a href="capitals/methods.html">Methods</a><a href="capitals/examples.html">Worked examples</a><a href="capitals/data/notes.csv" download>1,296 notes</a><a href="capitals/score.py" download>Scoring code</a></div>
 </div>
 <div class="exhibit">
@@ -75,7 +75,7 @@
 <tbody><tr><th scope="row">Fixed rule</th><td>392 / 432</td><td>546 / 648</td></tr><tr><th scope="row">Individual rewards</th><td>426 / 432</td><td>633 / 648</td></tr><tr><th scope="row">Paired rewards</th><td>428 / 432</td><td>638 / 648</td></tr></tbody></table>
 <details><summary>How were the judgments scored?</summary><p>A deterministic rule compared the note and correction against the revised archive. It allowed conflicting or insufficient evidence. The thirty-word limit counts runs of letters or digits. Shared headings and later corrections are outside the limit.</p></details>
 </div>
-<aside><strong>Where the five extra pairs came from.</strong> Each of 108 held-out groups contributed six overlapping pairs. In group T108, retaining two more usable histories raised the score from one pair to six. This single group accounts for the entire difference between the two learned methods. It is too little evidence to conclude that paired rewards generally work better.</aside>
+<aside><strong>Where the five extra pairs came from.</strong> Each of 108 held-out groups contributed six overlapping pairs. In group T108, retaining two more usable histories raised the score from one pair to six. This single group accounts for the entire difference between the two learned methods. It is too little evidence to conclude that paired rewards generally work better. The example above comes from this group.</aside>
 </article>
 
 <section id="materials">
